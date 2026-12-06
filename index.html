@@ -51,6 +51,9 @@
     .video-popup.playing .video-play{display:none}
     .video-message{display:none;margin:10px 0 2px;color:#a00000;font-weight:bold;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
     .video-popup.playing .video-message{display:block}
+    .video-popup.bounce-copy{display:block;width:min(300px,calc(100vw - 24px));transform:none}
+    .video-popup.bounce-copy .video-popup-bar{cursor:default}
+    .video-popup.bounce-copy .video-popup-content img{display:block;height:145px}
     .video-state{font-size:12px;color:#555;margin-top:8px}
     body.secret-red-mode .video-teaser{background:#a00000;border-color:#e94b4b}
     body.secret-red-mode .video-teaser a{color:#fff0f0}
@@ -248,10 +251,12 @@
       const videoLink = document.getElementById("open-video-popup");
       const videoPopup = document.getElementById("video-popup");
       const closeVideo = document.getElementById("close-video-popup");
-      const dragBar = document.getElementById("video-popup-drag");
       const startVideo = document.getElementById("start-video");
       const videoState = document.getElementById("video-state");
       let movementFrame = 0;
+      let bouncingWindows = [];
+      let audioFallbackTimer = 0;
+      let runFinished = false;
 
       if (videoLink && videoPopup) {
         videoLink.addEventListener("click", (event) => {
@@ -259,50 +264,125 @@
           videoPopup.classList.add("open");
         });
       }
-      if (closeVideo) closeVideo.addEventListener("click", () => {
-        videoPopup.classList.remove("open");
-        videoPopup.classList.remove("playing");
+
+      const stopPrank = () => {
+        runFinished = true;
         if (movementFrame) cancelAnimationFrame(movementFrame);
         movementFrame = 0;
+        if (audioFallbackTimer) window.clearTimeout(audioFallbackTimer);
+        audioFallbackTimer = 0;
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        bouncingWindows.forEach((win) => {
+          win.vx = 0;
+          win.vy = 0;
+          if (win.element) win.element.classList.remove("moving");
+        });
+        if (videoState) videoState.textContent = "Audio finished. The windows stopped.";
+      };
+
+      if (closeVideo) closeVideo.addEventListener("click", () => {
+        stopPrank();
+        bouncingWindows.forEach((win) => {
+          if (win.element !== videoPopup) win.element.remove();
+        });
+        bouncingWindows = [];
+        videoPopup.classList.remove("open", "playing");
+        videoPopup.style.left = "";
+        videoPopup.style.top = "";
+        videoPopup.style.transform = "";
       });
 
-      // Start a harmless on-page animation: the pretend video window bounces
-      // around the visible page area, without moving or controlling the browser.
+      const makeWindow = (index) => {
+        if (index === 0) return videoPopup;
+        const win = document.createElement("div");
+        win.className = "video-popup bounce-copy playing";
+        win.setAttribute("aria-label", "Ventana animada de broma");
+        win.innerHTML = `
+          <div class="video-popup-bar"><span>Mi primer video</span><span>— □ ×</span></div>
+          <div class="video-popup-content">
+            <img src="${laughingGnome}" alt="Gnomo riéndose">
+            <p class="video-message">You wanted this.<br>Pay, pay, pay, pay, pay, pay, pay, pay, pay.</p>
+          </div>`;
+        document.body.appendChild(win);
+        return win;
+      };
+
       if (startVideo && videoPopup) {
         startVideo.addEventListener("click", () => {
           if (videoPopup.classList.contains("playing")) return;
+          runFinished = false;
           videoPopup.classList.add("playing");
-          if (videoState) videoState.textContent = "You wanted this.";
-          const rect = videoPopup.getBoundingClientRect();
-          let x = Math.max(0, Math.min(window.innerWidth - rect.width, rect.left));
-          let y = Math.max(0, Math.min(window.innerHeight - rect.height, rect.top));
-          let vx = 3.6, vy = 2.8;
+          if (videoState) videoState.textContent = "The windows are bouncing...";
           videoPopup.style.transform = "none";
-          videoPopup.style.left = x + "px";
-          videoPopup.style.top = y + "px";
 
-          const moveWindow = () => {
-            if (!videoPopup.classList.contains("playing")) return;
-            const maxX = Math.max(0, window.innerWidth - videoPopup.offsetWidth);
-            const maxY = Math.max(0, window.innerHeight - videoPopup.offsetHeight);
-            x += vx;
-            y += vy;
-            if (x <= 0 || x >= maxX) vx *= -1;
-            if (y <= 0 || y >= maxY) vy *= -1;
-            x = Math.max(0, Math.min(maxX, x));
-            y = Math.max(0, Math.min(maxY, y));
-            videoPopup.style.left = x + "px";
-            videoPopup.style.top = y + "px";
-            movementFrame = requestAnimationFrame(moveWindow);
+          bouncingWindows = [];
+          const totalWindows = 5;
+          for (let i = 0; i < totalWindows; i++) {
+            const element = makeWindow(i);
+            element.classList.add("playing");
+            if (i === 0) element.classList.add("open");
+            const width = element.offsetWidth || 300;
+            const height = element.offsetHeight || 260;
+            const maxX = Math.max(0, window.innerWidth - width);
+            const maxY = Math.max(0, window.innerHeight - height);
+            const x = Math.random() * maxX;
+            const y = Math.random() * maxY;
+            element.style.left = x + "px";
+            element.style.top = y + "px";
+            element.style.transform = "none";
+            bouncingWindows.push({
+              element, x, y,
+              vx: (2.8 + Math.random() * 2.5) * (Math.random() < .5 ? -1 : 1),
+              vy: (2.5 + Math.random() * 2.2) * (Math.random() < .5 ? -1 : 1)
+            });
+          }
+
+          const animate = () => {
+            if (runFinished) return;
+            bouncingWindows.forEach((win) => {
+              const maxX = Math.max(0, window.innerWidth - win.element.offsetWidth);
+              const maxY = Math.max(0, window.innerHeight - win.element.offsetHeight);
+              win.x += win.vx;
+              win.y += win.vy;
+              if (win.x <= 0 || win.x >= maxX) win.vx *= -1;
+              if (win.y <= 0 || win.y >= maxY) win.vy *= -1;
+              win.x = Math.max(0, Math.min(maxX, win.x));
+              win.y = Math.max(0, Math.min(maxY, win.y));
+              win.element.style.left = win.x + "px";
+              win.element.style.top = win.y + "px";
+            });
+            movementFrame = requestAnimationFrame(animate);
           };
-          movementFrame = requestAnimationFrame(moveWindow);
+          movementFrame = requestAnimationFrame(animate);
+
+          // Use browser-generated speech so the animation can stop exactly
+          // when playback ends, without loading an external audio file.
+          if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
+            const voiceLine = new SpeechSynthesisUtterance(
+              "You are an idiot! Ha ha ha ha ha!"
+            );
+            voiceLine.lang = "en-US";
+            voiceLine.rate = 1.08;
+            voiceLine.pitch = 1.25;
+            voiceLine.onend = stopPrank;
+            voiceLine.onerror = stopPrank;
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(voiceLine);
+            // Safety fallback in case the browser never fires onend.
+            audioFallbackTimer = window.setTimeout(stopPrank, 12000);
+          } else {
+            if (videoState) videoState.textContent = "Audio is unavailable in this browser.";
+            audioFallbackTimer = window.setTimeout(stopPrank, 4500);
+          }
         });
       }
 
-      if (dragBar) {
-        dragBar.style.cursor = "default";
-      }
-
+      window.addEventListener("resize", () => {
+        bouncingWindows.forEach((win) => {
+          win.x = Math.min(win.x, Math.max(0, window.innerWidth - win.element.offsetWidth));
+          win.y = Math.min(win.y, Math.max(0, window.innerHeight - win.element.offsetHeight));
+        });
+      });
 
       if (redMode) {
         // On the next HELP visit, move to the separate eyes page.
