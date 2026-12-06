@@ -79,6 +79,29 @@
       border-color:#ff7070;
     }
 
+    body.secret-red-mode .secret-fragment{
+      display:none;
+      color:#ffe5e5;
+      font:italic 14px Georgia,serif;
+      margin-left:4px;
+      text-shadow:1px 1px #390000;
+    }
+    body.secret-red-mode .secret-fragment.is-visible{
+      display:inline;
+    }
+    .red-odd-message{
+      display:inline-block;
+      margin-left:6px;
+      color:#ffd4d4;
+      font:italic 13px Georgia,serif;
+      text-shadow:1px 1px #390000;
+      animation:red-message-in .25s ease-out;
+    }
+    @keyframes red-message-in{
+      from{opacity:0;transform:translateY(2px)}
+      to{opacity:1;transform:translateY(0)}
+    }
+
   </style>
 </head>
 <body>
@@ -116,7 +139,7 @@
       <p>When a person opens a page, the filtering system may evaluate the destination before allowing the browser to load it. Depending on the system, this decision can happen using a website address, category information, security signals, or other policy checks. Different filters do not all work in exactly the same way.</p>
       <p>If the page does not meet the configured rules, the browser may show a block page. A useful block page should identify that access was restricted, explain the general reason, and provide enough context for the visitor to understand what happened.</p>
       <h3>Why clear explanations matter</h3>
-      <p>A short message such as “Access denied” does not always explain the decision. Showing a category or policy description can make the restriction easier to understand. Clear notices can also help a user recognize when a page may have been categorized incorrectly and know who to contact about it.</p>
+      <p>A short message such as “Access denied” does not always explain the decision. Showing a category or policy description can make the restriction easier to understand. Clear notices can also help a user recognize when a page may have been categorized incorrectly and know who to contact about it. <span class="secret-fragment" data-delay="2200">U will</span></p>
     </section>
 
     <section class="panel" id="how-it-works">
@@ -128,7 +151,7 @@
         <li><strong>A policy decision is made.</strong> The system determines whether the request is allowed, restricted, or needs another check.</li>
         <li><strong>A result is displayed.</strong> If the request is restricted, the browser may show a notice explaining the block instead of the requested page.</li>
       </ol>
-      <p>Some systems use categories maintained by a filtering provider. Others may use administrator-created allow lists and block lists, security checks, or combinations of these methods. A category is only one possible part of a filtering decision; the exact reason depends on the settings of the system being used.</p>
+      <p>Some systems use categories maintained by a filtering provider. Others may use administrator-created allow lists and block lists, security checks, or combinations of these methods. A category is only one possible part of a filtering decision; the exact reason depends on the settings of the system being used. <span class="secret-fragment" data-delay="6100">need</span></p>
       <div class="notice"><strong>Remember:</strong> a block page is a message about a filtering decision. It does not necessarily mean that the website itself is broken or unavailable to everyone.</div>
     </section>
 
@@ -143,7 +166,7 @@
         <div class="item"><strong>Untrusted downloads</strong><span>Files or download locations that may not have enough reliable information to be treated as safe by the configured rules.</span></div>
         <div class="item"><strong>Policy-restricted services</strong><span>Web tools or services that an organization has chosen to limit for a specific environment or group of devices.</span></div>
       </div>
-      <p class="small-note">These examples are descriptive only. This website does not scan, classify, or test the websites you visit.</p>
+      <p class="small-note">These examples are descriptive only. This website does not scan, classify, or test the websites you visit. <span class="secret-fragment" data-delay="9800">my</span></p>
     </section>
 
     <section class="panel" id="block-notice">
@@ -154,7 +177,7 @@
       <p><strong>Category:</strong> gives the general group that matched the filtering rule.</p>
       <p><strong>Reason:</strong> provides a brief description of the policy that restricted access.</p>
       <p><strong>Support information:</strong> explains who manages the filter or where a mistaken block can be reported.</p>
-      <p>A notice should avoid confusing language and should not claim more than the filtering system actually knows. A category match is a policy result, not proof that a visitor intended to do anything wrong.</p>
+      <p>A notice should avoid confusing language and should not claim more than the filtering system actually knows. A category match is a policy result, not proof that a visitor intended to do anything wrong. <span class="secret-fragment" data-delay="13700">friendship.</span></p>
     </section>
 
     <section class="panel" id="help">
@@ -195,6 +218,46 @@
           gnome.src = laughingGnome;
           gnome.alt = "Laughing gnome";
         }
+
+        // Reveal the hidden sentence in separate parts as the visitor reads.
+        document.querySelectorAll(".secret-fragment").forEach((fragment) => {
+          const delay = Number(fragment.dataset.delay) || 3000;
+          window.setTimeout(() => fragment.classList.add("is-visible"), delay);
+        });
+
+        // Brief odd messages occasionally slip into otherwise normal paragraphs.
+        const messageTargets = [
+          document.querySelector("#about p:nth-of-type(2)"),
+          document.querySelector("#how-it-works p"),
+          document.querySelector("#categories > p"),
+          document.querySelector("#block-notice > p"),
+          document.querySelector("#help > p")
+        ].filter(Boolean);
+
+        const oddMessages = [
+          "Do you need my help?",
+          "Why did you press HELP?",
+          "I remember this page.",
+          "Are you still reading?",
+          "U came back."
+        ];
+
+        const showOddMessage = () => {
+          if (!messageTargets.length) return;
+
+          const target = messageTargets[Math.floor(Math.random() * messageTargets.length)];
+          const message = document.createElement("span");
+          message.className = "red-odd-message";
+          message.textContent = oddMessages[Math.floor(Math.random() * oddMessages.length)];
+          target.appendChild(message);
+
+          window.setTimeout(() => message.remove(), 3200);
+
+          const nextDelay = 6500 + Math.floor(Math.random() * 6500);
+          window.setTimeout(showOddMessage, nextDelay);
+        };
+
+        window.setTimeout(showOddMessage, 4500);
         return;
       }
 
