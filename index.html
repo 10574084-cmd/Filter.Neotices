@@ -8,18 +8,20 @@
   <style>
     :root{color-scheme:light;--ink:#26384b;--blue:#315d83;--line:#c9d8e5;--paper:#fff;--bg:#edf3f8}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,Helvetica,sans-serif;line-height:1.6}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,Helvetica,sans-serif;line-height:1.7}
     .wrap{width:min(960px,calc(100% - 28px));margin:28px auto}
     header,.panel,footer{background:var(--paper);border:1px solid var(--line);border-radius:8px}
     header{padding:18px 22px;margin-bottom:14px}
     .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     h1{font-size:27px;line-height:1.2;margin:0;color:#244b70;letter-spacing:.3px}
     .status{font-size:12px;color:#26734b;background:#e8f5ed;border:1px solid #c5e4d0;border-radius:20px;padding:4px 10px}
-    nav{display:flex;gap:20px;border-top:1px solid #e2eaf0;margin-top:15px;padding-top:11px;flex-wrap:wrap}
+    nav{display:flex;gap:18px;border-top:1px solid #e2eaf0;margin-top:15px;padding-top:11px;flex-wrap:wrap}
     nav a{color:var(--blue);text-decoration:none;font-weight:bold;font-size:13px}
     nav a:hover{text-decoration:underline}
-    .panel{padding:22px;margin-bottom:14px}
+    .panel{padding:22px;margin-bottom:14px;scroll-margin-top:14px}
     h2{font-size:20px;color:#2d5578;margin:0 0 8px}
+    h3{font-size:16px;color:#315d83;margin:18px 0 5px}
     p{margin:8px 0}
     .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center}
     .hero-media{width:100%;aspect-ratio:4 / 3;overflow:hidden;background:#f7fafc;border:1px solid #e1e9ef;border-radius:5px}
@@ -29,8 +31,11 @@
     .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .item{border:1px solid #dce6ee;border-radius:6px;padding:13px;background:#fbfdff}
     .item strong{display:block;color:#315d83;margin-bottom:3px}
+    .steps{padding-left:22px;margin:10px 0}
+    .steps li{padding:4px 0}
+    .small-note{font-size:13px;color:#617487}
     footer{padding:13px 18px;text-align:center;color:#718194;font-size:12px}
-    @media(max-width:650px){.hero,.grid{grid-template-columns:1fr}.wrap{margin:14px auto}header,.panel{padding:17px}}
+    @media(max-width:650px){.hero,.grid{grid-template-columns:1fr}.wrap{margin:14px auto}header,.panel{padding:17px}nav{gap:12px}}
   </style>
 </head>
 <body>
@@ -43,7 +48,8 @@
       <nav aria-label="Main navigation">
         <a href="#home">HOME</a>
         <a href="#about">ABOUT</a>
-        <a href="#categories">FILTER CATEGORIES</a>
+        <a href="#how-it-works">HOW IT WORKS</a>
+        <a href="#categories">CATEGORIES</a>
         <a href="#help">HELP</a>
       </nav>
     </header>
@@ -52,8 +58,9 @@
       <div>
         <h2>Welcome to Security Filter</h2>
         <p class="tagline">A simple guide to safer and more focused browsing.</p>
-        <p>Security Filter is a demonstration website explaining how a web content filter can display a block notice when a page does not meet a browsing policy.</p>
-        <div class="notice">This is an independent, fictional project. It is not an official school filtering service and does not monitor or block your browsing.</div>
+        <p>Security Filter is an independent demonstration website about web content filtering. It explains why a website might display an access restriction notice, what a filtering category means, and what information can help someone understand a block message.</p>
+        <p>Content filters are often used on managed networks and devices. Their purpose is to apply a set of browsing rules consistently, while making it clear when a requested page cannot be opened.</p>
+        <div class="notice">This is a fictional educational project. It is not an official school filtering service, does not inspect your browsing, and does not block other websites.</div>
       </div>
       <div class="hero-media">
         <img src="blocking-animation.gif" alt="Illustration of a friendly gnome using a garden hose">
@@ -62,26 +69,67 @@
 
     <section class="panel" id="about">
       <h2>About the filter</h2>
-      <p>A content filter checks a page against a set of rules. If a page matches a restricted category, the browser may show a block page instead of the requested content.</p>
-      <p>A block notice should explain that access was restricted and provide a clear, understandable reason.</p>
+      <p>A web content filter is a system that compares a website or online resource with a collection of rules. Those rules may be based on website categories, security reputation, an administrator's settings, or restrictions configured for a particular network or device.</p>
+      <p>When a person opens a page, the filtering system may evaluate the destination before allowing the browser to load it. Depending on the system, this decision can happen using a website address, category information, security signals, or other policy checks. Different filters do not all work in exactly the same way.</p>
+      <p>If the page does not meet the configured rules, the browser may show a block page. A useful block page should identify that access was restricted, explain the general reason, and provide enough context for the visitor to understand what happened.</p>
+      <h3>Why clear explanations matter</h3>
+      <p>A short message such as “Access denied” does not always explain the decision. Showing a category or policy description can make the restriction easier to understand. Clear notices can also help a user recognize when a page may have been categorized incorrectly and know who to contact about it.</p>
+    </section>
+
+    <section class="panel" id="how-it-works">
+      <h2>How content filtering works</h2>
+      <p>Although the details vary between products, a basic filtering process can be described in a few steps:</p>
+      <ol class="steps">
+        <li><strong>A page is requested.</strong> The browser tries to open a website or online resource.</li>
+        <li><strong>The destination is checked.</strong> The filtering system compares information about the destination with its configured rules.</li>
+        <li><strong>A policy decision is made.</strong> The system determines whether the request is allowed, restricted, or needs another check.</li>
+        <li><strong>A result is displayed.</strong> If the request is restricted, the browser may show a notice explaining the block instead of the requested page.</li>
+      </ol>
+      <p>Some systems use categories maintained by a filtering provider. Others may use administrator-created allow lists and block lists, security checks, or combinations of these methods. A category is only one possible part of a filtering decision; the exact reason depends on the settings of the system being used.</p>
+      <div class="notice"><strong>Remember:</strong> a block page is a message about a filtering decision. It does not necessarily mean that the website itself is broken or unavailable to everyone.</div>
     </section>
 
     <section class="panel" id="categories">
       <h2>Filter categories</h2>
+      <p>Filtering categories group online destinations by the kind of material or activity they may contain. The names and definitions below are examples for this demonstration. Real services may use different category names and rules.</p>
       <div class="grid">
-        <div class="item"><strong>Restricted content</strong><span>Pages that do not meet the browsing rules.</span></div>
-        <div class="item"><strong>Violent content</strong><span>Content involving violence that is not suitable under the configured policy.</span></div>
-        <div class="item"><strong>Security risks</strong><span>Pages that may contain suspicious downloads or unsafe links.</span></div>
-        <div class="item"><strong>Uncategorized pages</strong><span>Pages that need further review before access is allowed.</span></div>
+        <div class="item"><strong>Restricted content</strong><span>Pages that do not meet the browsing rules configured for a particular network, organization, or device.</span></div>
+        <div class="item"><strong>Violent content</strong><span>Pages that contain or focus on depictions or discussion of violence where that material is restricted by the active policy.</span></div>
+        <div class="item"><strong>Security risks</strong><span>Destinations associated with suspicious downloads, deceptive pages, harmful software, or links that may put a device or account at risk.</span></div>
+        <div class="item"><strong>Uncategorized pages</strong><span>Websites that have not yet received a recognized category, or that require additional review before a policy decision can be made.</span></div>
+        <div class="item"><strong>Untrusted downloads</strong><span>Files or download locations that may not have enough reliable information to be treated as safe by the configured rules.</span></div>
+        <div class="item"><strong>Policy-restricted services</strong><span>Web tools or services that an organization has chosen to limit for a specific environment or group of devices.</span></div>
       </div>
+      <p class="small-note">These examples are descriptive only. This website does not scan, classify, or test the websites you visit.</p>
+    </section>
+
+    <section class="panel" id="block-notice">
+      <h2>Understanding a block notice</h2>
+      <p>A block notice is the page shown when a filtering rule prevents a requested destination from loading. Depending on the service, it may include a category, a short explanation, a reference number, the name of the filtering product, or instructions for requesting a review.</p>
+      <h3>Common parts of a block page</h3>
+      <p><strong>Blocked address:</strong> identifies the website or resource that was requested.</p>
+      <p><strong>Category:</strong> gives the general group that matched the filtering rule.</p>
+      <p><strong>Reason:</strong> provides a brief description of the policy that restricted access.</p>
+      <p><strong>Support information:</strong> explains who manages the filter or where a mistaken block can be reported.</p>
+      <p>A notice should avoid confusing language and should not claim more than the filtering system actually knows. A category match is a policy result, not proof that a visitor intended to do anything wrong.</p>
     </section>
 
     <section class="panel" id="help">
       <h2>Why was a page blocked?</h2>
-      <p>A page can be restricted when its content matches a category configured by the organization managing the filter. If you think a page was blocked by mistake, contact the person responsible for the network or device.</p>
+      <p>A page can be restricted when its address or category matches a rule configured by the organization managing the network or device. The same website may be available on one network and restricted on another because their settings are different.</p>
+      <h3>What can I do if I think it was a mistake?</h3>
+      <ol class="steps">
+        <li>Read the category and explanation shown on the block notice.</li>
+        <li>Check that the web address was typed correctly and that you opened the intended page.</li>
+        <li>If the restriction still seems incorrect, contact the person or support team responsible for the network or device.</li>
+        <li>Share the page address and any reference information shown by the real filtering service. Do not share passwords or other private account details.</li>
+      </ol>
+      <h3>Why can two filters show different results?</h3>
+      <p>Filtering products can use different category databases, security information, and administrator settings. A page may also change over time. For those reasons, one filter may allow a destination while another restricts it.</p>
+      <div class="notice">This demonstration cannot look up real block events or change the settings of a school, workplace, home network, or device. For an actual block, use the support process provided by the organization that manages the filter.</div>
     </section>
 
-    <footer>SECURITY FILTER · Independent website project</footer>
+    <footer>SECURITY FILTER · Independent educational website project</footer>
   </main>
 </body>
 </html>
