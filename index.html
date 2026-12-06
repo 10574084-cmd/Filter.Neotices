@@ -209,6 +209,14 @@
         "https://raw.githubusercontent.com/10574084-cmd/GNOMOMEME/main/7173bbcf-05c6-4f5f-bcab-c696b7b75962.gif";
 
       if (redMode) {
+        // On the next HELP visit, move to the separate eyes page.
+        if (helpLink) {
+          helpLink.addEventListener("click", (event) => {
+            event.preventDefault();
+            window.location.assign("eyes.html");
+          });
+        }
+
         document.body.classList.add("secret-red-mode");
         document.title = "Security Filter";
 
