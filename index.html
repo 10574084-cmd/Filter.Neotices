@@ -22,7 +22,8 @@
     h2{font-size:20px;color:#2d5578;margin:0 0 8px}
     p{margin:8px 0}
     .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center}
-    .hero img{display:block;width:100%;height:auto;max-height:300px;object-fit:contain;background:#f7fafc;border:1px solid #e1e9ef;border-radius:5px}
+    .hero-media{width:100%;aspect-ratio:4 / 3;overflow:hidden;background:#f7fafc;border:1px solid #e1e9ef;border-radius:5px}
+    .hero-media img{display:block;width:100%;height:100%;object-fit:contain}
     .tagline{color:#617487;margin-top:5px}
     .notice{background:#f3f7fb;border-left:4px solid #6c91b3;padding:12px 14px;margin-top:14px}
     .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -54,7 +55,9 @@
         <p>Security Filter is a demonstration website explaining how a web content filter can display a block notice when a page does not meet a browsing policy.</p>
         <div class="notice">This is an independent, fictional project. It is not an official school filtering service and does not monitor or block your browsing.</div>
       </div>
-      <img src="blocking-animation.gif" alt="Illustration of a friendly gnome using a garden hose">
+      <div class="hero-media">
+        <img src="blocking-animation.gif" alt="Illustration of a friendly gnome using a garden hose">
+      </div>
     </section>
 
     <section class="panel" id="about">
