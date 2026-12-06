@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dceaf5">
+  <title>Security Filter</title>
+  <style>
+    :root{color-scheme:light;--ink:#26384b;--blue:#315d83;--line:#c9d8e5;--paper:#fff;--bg:#edf3f8}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:15px Arial,Helvetica,sans-serif;line-height:1.6}
+    .wrap{width:min(960px,calc(100% - 28px));margin:28px auto}
+    header,.panel,footer{background:var(--paper);border:1px solid var(--line);border-radius:8px}
+    header{padding:18px 22px;margin-bottom:14px}
+    .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    h1{font-size:27px;line-height:1.2;margin:0;color:#244b70;letter-spacing:.3px}
+    .status{font-size:12px;color:#26734b;background:#e8f5ed;border:1px solid #c5e4d0;border-radius:20px;padding:4px 10px}
+    nav{display:flex;gap:20px;border-top:1px solid #e2eaf0;margin-top:15px;padding-top:11px;flex-wrap:wrap}
+    nav a{color:var(--blue);text-decoration:none;font-weight:bold;font-size:13px}
+    nav a:hover{text-decoration:underline}
+    .panel{padding:22px;margin-bottom:14px}
+    h2{font-size:20px;color:#2d5578;margin:0 0 8px}
+    p{margin:8px 0}
+    .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center}
+    .hero img{display:block;width:100%;height:auto;max-height:300px;object-fit:contain;background:#f7fafc;border:1px solid #e1e9ef;border-radius:5px}
+    .tagline{color:#617487;margin-top:5px}
+    .notice{background:#f3f7fb;border-left:4px solid #6c91b3;padding:12px 14px;margin-top:14px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .item{border:1px solid #dce6ee;border-radius:6px;padding:13px;background:#fbfdff}
+    .item strong{display:block;color:#315d83;margin-bottom:3px}
+    footer{padding:13px 18px;text-align:center;color:#718194;font-size:12px}
+    @media(max-width:650px){.hero,.grid{grid-template-columns:1fr}.wrap{margin:14px auto}header,.panel{padding:17px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Security Filter</h1>
+        <span class="status">● INFORMATION SITE</span>
+      </div>
+      <nav aria-label="Main navigation">
+        <a href="#home">HOME</a>
+        <a href="#about">ABOUT</a>
+        <a href="#categories">FILTER CATEGORIES</a>
+        <a href="#help">HELP</a>
+      </nav>
+    </header>
+
+    <section class="panel hero" id="home">
+      <div>
+        <h2>Welcome to Security Filter</h2>
+        <p class="tagline">A simple guide to safer and more focused browsing.</p>
+        <p>Security Filter is a demonstration website explaining how a web content filter can display a block notice when a page does not meet a browsing policy.</p>
+        <div class="notice">This is an independent, fictional project. It is not an official school filtering service and does not monitor or block your browsing.</div>
+      </div>
+      <img src="blocking-animation.gif" alt="Illustration of a friendly gnome using a garden hose">
+    </section>
+
+    <section class="panel" id="about">
+      <h2>About the filter</h2>
+      <p>A content filter checks a page against a set of rules. If a page matches a restricted category, the browser may show a block page instead of the requested content.</p>
+      <p>A block notice should explain that access was restricted and provide a clear, understandable reason.</p>
+    </section>
+
+    <section class="panel" id="categories">
+      <h2>Filter categories</h2>
+      <div class="grid">
+        <div class="item"><strong>Restricted content</strong><span>Pages that do not meet the browsing rules.</span></div>
+        <div class="item"><strong>Violent content</strong><span>Content involving violence that is not suitable under the configured policy.</span></div>
+        <div class="item"><strong>Security risks</strong><span>Pages that may contain suspicious downloads or unsafe links.</span></div>
+        <div class="item"><strong>Uncategorized pages</strong><span>Pages that need further review before access is allowed.</span></div>
+      </div>
+    </section>
+
+    <section class="panel" id="help">
+      <h2>Why was a page blocked?</h2>
+      <p>A page can be restricted when its content matches a category configured by the organization managing the filter. If you think a page was blocked by mistake, contact the person responsible for the network or device.</p>
+    </section>
+
+    <footer>SECURITY FILTER · Independent website project</footer>
+  </main>
+</body>
+</html>
