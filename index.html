@@ -45,8 +45,12 @@
     .video-popup-bar{padding:9px 11px;background:#242424;color:#fff;font-weight:bold;cursor:move;touch-action:none;user-select:none;display:flex;justify-content:space-between;align-items:center}
     .video-popup-close{border:0;background:transparent;color:white;font-size:20px;cursor:pointer}
     .video-popup-content{padding:12px;text-align:center}
-    .video-popup-content img{display:block;width:100%;height:190px;object-fit:contain;background:#080808;margin:0 auto 10px}
+    .video-popup-content img{display:none;width:100%;height:190px;object-fit:contain;background:#080808;margin:0 auto 10px}
+    .video-popup.playing .video-popup-content img{display:block}
     .video-play{border:1px solid #555;background:#e8e8e8;padding:8px 20px;font-weight:bold;cursor:pointer}
+    .video-popup.playing .video-play{display:none}
+    .video-message{display:none;margin:10px 0 2px;color:#a00000;font-weight:bold;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+    .video-popup.playing .video-message{display:block}
     .video-state{font-size:12px;color:#555;margin-top:8px}
     body.secret-red-mode .video-teaser{background:#a00000;border-color:#e94b4b}
     body.secret-red-mode .video-teaser a{color:#fff0f0}
@@ -223,10 +227,10 @@
       <button class="video-popup-close" id="close-video-popup" aria-label="Cerrar">×</button>
     </div>
     <div class="video-popup-content">
+      <button class="video-play" id="start-video">JUGAR VIDEO</button>
       <img src="https://raw.githubusercontent.com/10574084-cmd/GNOMOMEME/main/7173bbcf-05c6-4f5f-bcab-c696b7b75962.gif" alt="Gnomo riéndose">
-      <button class="video-play" id="play-video-audio">PLAY VIDEO</button>
-      <div class="video-state" id="video-state">Press PLAY VIDEO to start.</div>
-      <audio id="video-audio" preload="none" src="odio-el-troyano.wav"></audio>
+      <p class="video-message">You wanted this.<br>Pay, pay, pay, pay, pay, pay, pay, pay, pay.</p>
+      <div class="video-state" id="video-state">Press JUGAR VIDEO.</div>
     </div>
   </div>
 
@@ -245,9 +249,9 @@
       const videoPopup = document.getElementById("video-popup");
       const closeVideo = document.getElementById("close-video-popup");
       const dragBar = document.getElementById("video-popup-drag");
-      const playVideo = document.getElementById("play-video-audio");
-      const videoAudio = document.getElementById("video-audio");
+      const startVideo = document.getElementById("start-video");
       const videoState = document.getElementById("video-state");
+      let movementFrame = 0;
 
       if (videoLink && videoPopup) {
         videoLink.addEventListener("click", (event) => {
@@ -257,43 +261,46 @@
       }
       if (closeVideo) closeVideo.addEventListener("click", () => {
         videoPopup.classList.remove("open");
-        if (videoAudio) { videoAudio.pause(); videoAudio.currentTime = 0; }
+        videoPopup.classList.remove("playing");
+        if (movementFrame) cancelAnimationFrame(movementFrame);
+        movementFrame = 0;
       });
-      if (playVideo && videoAudio) {
-        playVideo.addEventListener("click", async () => {
-          try {
-            await videoAudio.play();
-            videoState.textContent = "Playing...";
-          } catch (error) {
-            videoState.textContent = "Audio file missing or playback was blocked. Add odio-el-troyano.wav to the repository root.";
-          }
+
+      // Start a harmless on-page animation: the pretend video window bounces
+      // around the visible page area, without moving or controlling the browser.
+      if (startVideo && videoPopup) {
+        startVideo.addEventListener("click", () => {
+          if (videoPopup.classList.contains("playing")) return;
+          videoPopup.classList.add("playing");
+          if (videoState) videoState.textContent = "You wanted this.";
+          const rect = videoPopup.getBoundingClientRect();
+          let x = Math.max(0, Math.min(window.innerWidth - rect.width, rect.left));
+          let y = Math.max(0, Math.min(window.innerHeight - rect.height, rect.top));
+          let vx = 3.6, vy = 2.8;
+          videoPopup.style.transform = "none";
+          videoPopup.style.left = x + "px";
+          videoPopup.style.top = y + "px";
+
+          const moveWindow = () => {
+            if (!videoPopup.classList.contains("playing")) return;
+            const maxX = Math.max(0, window.innerWidth - videoPopup.offsetWidth);
+            const maxY = Math.max(0, window.innerHeight - videoPopup.offsetHeight);
+            x += vx;
+            y += vy;
+            if (x <= 0 || x >= maxX) vx *= -1;
+            if (y <= 0 || y >= maxY) vy *= -1;
+            x = Math.max(0, Math.min(maxX, x));
+            y = Math.max(0, Math.min(maxY, y));
+            videoPopup.style.left = x + "px";
+            videoPopup.style.top = y + "px";
+            movementFrame = requestAnimationFrame(moveWindow);
+          };
+          movementFrame = requestAnimationFrame(moveWindow);
         });
-        videoAudio.addEventListener("ended", () => { videoState.textContent = "Video finished."; });
       }
 
-      // Drag the small window using its title bar (mouse and touch).
-      if (videoPopup && dragBar) {
-        let dragging = false, startX = 0, startY = 0, left = 0, top = 0;
-        dragBar.addEventListener("pointerdown", (event) => {
-          if (event.target.closest("button")) return;
-          const rect = videoPopup.getBoundingClientRect();
-          dragging = true;
-          startX = event.clientX; startY = event.clientY;
-          left = rect.left; top = rect.top;
-          videoPopup.style.transform = "none";
-          videoPopup.style.left = left + "px";
-          videoPopup.style.top = top + "px";
-          dragBar.setPointerCapture(event.pointerId);
-        });
-        dragBar.addEventListener("pointermove", (event) => {
-          if (!dragging) return;
-          const maxLeft = window.innerWidth - videoPopup.offsetWidth;
-          const maxTop = window.innerHeight - videoPopup.offsetHeight;
-          videoPopup.style.left = Math.max(0, Math.min(maxLeft, left + event.clientX - startX)) + "px";
-          videoPopup.style.top = Math.max(0, Math.min(maxTop, top + event.clientY - startY)) + "px";
-        });
-        dragBar.addEventListener("pointerup", () => { dragging = false; });
-        dragBar.addEventListener("pointercancel", () => { dragging = false; });
+      if (dragBar) {
+        dragBar.style.cursor = "default";
       }
 
 
