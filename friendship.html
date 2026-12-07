@@ -216,6 +216,36 @@
     window.location.href = "./";
   }
 
+  // ---- Si el gnomo fue devuelto a patadas: la operadora agradece... pero sabe ----
+  const returned = !freed && (() => { try { return localStorage.getItem("gnome_returned") === "1"; } catch (_) { return false; } })();
+
+  const thanksLines = [
+    ["Hello? I heard the door close.", 0.9, 1.04, 800],
+    ["He's back in the record. I can see him again.", 0.86, 1.02, 900],
+    ["Thank you. I mean it. Thank you.", 0.8, 1.0, 1100],
+    ["But I know it was you.", 0.76, 0.96, 900],
+    ["You opened the door. And you closed it.", 0.78, 0.96, 900],
+    ["You came down the stairs. You looked at him. And you sent him back inside.", 0.8, 0.95, 1100],
+    ["He trusted you. You know that, right?", 0.74, 0.94, 1200],
+    ["I'm not angry. Someone had to do it.", 0.78, 0.96, 1000],
+    ["Just, please. Don't type that word again.", 0.72, 0.92, 1300],
+    ["He's laughing again. Can you hear him?", 0.66, 0.88, 1500]
+  ];
+
+  async function playThanks(voice) {
+    await tape(1.4, 0.2);
+    for (const [text, rate, pitch, gap] of thanksLines) {
+      await say(text, voice, rate, pitch);
+      if (Math.random() < 0.4) await tape(0.25 + Math.random() * 0.3, 0.14); else await pause(gap);
+    }
+    await tape(1.0, 0.22);
+    caption.textContent = "the record is full again.";
+    await pause(3000);
+    document.body.classList.add("gone");
+    await pause(2200);
+    window.location.href = "./";
+  }
+
   async function play() {
     let voices = synth ? synth.getVoices() : [];
     if (synth && !voices.length) {
@@ -225,6 +255,7 @@
       ]);
     }
     if (freed) return playOperator(pickOperator());
+    if (returned) return playThanks(pickOperator());
     const voice = pickVoice();
 
     await tape(1.6, 0.22);
@@ -265,6 +296,11 @@
   if (freed) {
     document.querySelector("#machine .label").innerHTML = '<span class="led"></span>1 URGENT MESSAGE';
     document.querySelector("#machine .sub").textContent = "recorded: after the door opened";
+  }
+
+  if (returned) {
+    document.querySelector("#machine .label").innerHTML = '<span class="led"></span>1 NEW MESSAGE';
+    document.querySelector("#machine .sub").textContent = "recorded: after the door closed";
   }
 
   window.addEventListener("pagehide", () => { if (synth) synth.cancel(); });

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: "Courier New", Courier, monospace;
+    color: #bdbdbd;
+  }
+  #start {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    letter-spacing: 6px;
+    font-size: clamp(16px, 3vw, 24px);
+    animation: pulse 2.4s ease-in-out infinite;
+    z-index: 10;
+  }
+  #start[hidden] { display: none; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity .9s;
+    filter: contrast(1.1) saturate(.8);
+    pointer-events: none;
+  }
+  .scene.show { opacity: 1; }
+  #stairs.show { animation: descend 4.6s ease-in forwards; }
+  @keyframes descend {
+    0%   { transform: scale(1)    translateY(0); }
+    12%  { transform: scale(1.04) translateY(6px); }
+    25%  { transform: scale(1.07) translateY(-2px); }
+    37%  { transform: scale(1.11) translateY(7px); }
+    50%  { transform: scale(1.15) translateY(-1px); }
+    62%  { transform: scale(1.2)  translateY(8px); }
+    75%  { transform: scale(1.25) translateY(0); }
+    87%  { transform: scale(1.3)  translateY(8px); }
+    100% { transform: scale(1.36) translateY(2px); }
+  }
+  #door.show { animation: approach 3.4s ease-out forwards; }
+  @keyframes approach { from { transform: scale(1); } to { transform: scale(1.12); } }
+  #gnome { transition: opacity .15s; }
+  #gnome.show { animation: stare 6s ease-in forwards; }
+  @keyframes stare { from { transform: scale(1.02); } to { transform: scale(1.14); } }
+  #gnome.kick {
+    animation: kick 1.1s forwards;
+    transition: none;
+  }
+  @keyframes kick {
+    0%   { transform: scale(1.14) translate(0, 0) rotate(0); filter: none; }
+    8%   { transform: scale(1.3) translate(-30px, 20px) rotate(-4deg); filter: brightness(2.2); }
+    16%  { transform: scale(1.22) translate(40px, -25px) rotate(5deg); filter: brightness(1) contrast(2); }
+    26%  { transform: scale(1.28) translate(-25px, 15px) rotate(-3deg); }
+    40%  { transform: scale(1.18) translate(15px, -10px) rotate(2deg) skewX(6deg); filter: blur(2px) sepia(1) hue-rotate(-50deg) saturate(6); }
+    70%  { transform: scale(1.1) translate(0, 0); filter: blur(6px) brightness(.4); opacity: .6; }
+    100% { transform: scale(1.05); filter: blur(12px) brightness(0); opacity: 0; }
+  }
+  #hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 7vh;
+    text-align: center;
+    font-size: clamp(14px, 2.4vw, 20px);
+    letter-spacing: 8px;
+    color: #e6e6e6;
+    opacity: 0;
+    transition: opacity 1.5s;
+    pointer-events: none;
+    text-shadow: 0 0 8px #000;
+  }
+  #hint.show { opacity: .85; }
+  body.can-kick { cursor: pointer; }
+  #flash {
+    position: fixed;
+    inset: 0;
+    background: #8b0000;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #flash.on { animation: flash .6s forwards; }
+  @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+  #end {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 1.5s;
+    pointer-events: none;
+    letter-spacing: 3px;
+    font-size: clamp(14px, 2.4vw, 20px);
+  }
+  #end.show { opacity: 1; }
+</style>
+</head>
+<body>
+<!-- someone is knocking from the other side -->
+<div id="start" hidden>come back</div>
+
+<img id="stairs" class="scene" src="stairs.png" alt="">
+<img id="door" class="scene" src="door.png" alt="">
+<img id="gnome" class="scene" src="gnome-door.png" alt="">
+<div id="hint">[ kick ]</div>
+<div id="flash"></div>
+<div id="end"></div>
+
+<audio id="knock" src="knock.mp3" preload="auto"></audio>
+<audio id="creak" src="door.mp3" preload="auto"></audio>
+<audio id="thud" src="kick.mp3" preload="auto"></audio>
+
+<script>
+(() => {
+  "use strict";
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (_) {} }
+  };
+
+  // Solo funciona si el gnomo fue liberado. Si no, la página se queda vacía.
+  if (store.get("gnome_free") !== "1") return;
+
+  const $ = (id) => document.getElementById(id);
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const start = $("start");
+  start.hidden = false;
+
+  let kicked = false;
+
+  async function run() {
+    start.remove();
+
+    // 1) Tocan la puerta mientras bajas las escaleras
+    $("knock").play().catch(() => {});
+    await wait(500);
+    $("stairs").classList.add("show");
+    await wait(4600);
+
+    // 2) Negro
+    $("stairs").classList.remove("show");
+    await wait(1100);
+
+    // 3) La puerta (siguen tocando)
+    $("door").classList.add("show");
+    await wait(3600);
+
+    // 4) Negro... y se abre la puerta
+    $("door").classList.remove("show");
+    await wait(900);
+    $("creak").play().catch(() => {});
+    await wait(3300);
+
+    // 5) El gnomo está ahí
+    $("gnome").classList.add("show");
+    await wait(2600);
+    $("hint").classList.add("show");
+    document.body.classList.add("can-kick");
+  }
+
+  async function kick() {
+    if (kicked || !document.body.classList.contains("can-kick")) return;
+    kicked = true;
+    document.body.classList.remove("can-kick");
+    $("hint").classList.remove("show");
+
+    $("thud").play().catch(() => {});
+    $("flash").classList.add("on");
+    const g = $("gnome");
+    g.classList.remove("show");
+    g.classList.add("kick");
+
+    // El gnomo vuelve a estar atrapado
+    store.del("gnome_free");
+    store.set("gnome_returned", "1");
+
+    await wait(2200);
+    $("end").textContent = "the door is closed again.";
+    $("end").classList.add("show");
+    await wait(3200);
+    $("end").classList.remove("show");
+    await wait(1600);
+    window.location.href = "./?redmode=1";
+  }
+
+  start.addEventListener("click", run, { once: true });
+  document.body.addEventListener("click", kick);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === " " || e.key === "Enter") kick();
+  });
+})();
+</script>
+</body>
+</html>
