@@ -390,5 +390,100 @@
     })();
   </script>
 
+  <!-- ============ RED MODE: sangre, gnomo que desaparece y "freedom" ============ -->
+  <style>
+    #blood-layer{position:fixed;inset:0 0 auto 0;height:100vh;pointer-events:none;z-index:9999;overflow:hidden}
+    .blood-drip{position:absolute;top:-10px;width:var(--w);height:0;background:linear-gradient(90deg,#1e0000,#3d0000 45%,#6b0a0a 55%,#2a0000);box-shadow:0 0 4px rgba(0,0,0,.5);border-radius:0 0 calc(var(--w) / 2) calc(var(--w) / 2);animation:bloodRun var(--t) ease-in forwards;animation-delay:var(--d);opacity:.92}
+    .blood-drip::after{content:"";position:absolute;bottom:-6px;left:50%;width:calc(var(--w) * 1.6);height:calc(var(--w) * 1.9);transform:translateX(-50%);background:radial-gradient(circle at 35% 30%,#7a1010,#2a0000 70%);border-radius:50% 50% 50% 50% / 60% 60% 40% 40%}
+    .blood-edge{position:absolute;top:0;left:0;right:0;height:14px;background:#2a0000;-webkit-mask:radial-gradient(circle at 10px 0,#000 9px,transparent 10px) 0 0/20px 14px repeat-x;mask:radial-gradient(circle at 10px 0,#000 9px,transparent 10px) 0 0/20px 14px repeat-x}
+    @keyframes bloodRun{to{height:var(--h)}}
+    .gnome-vanish{transition:opacity .08s}
+    .gnome-vanish.gone-blink{opacity:0}
+    .gnome-escape{animation:gnomeEscape 2.6s forwards}
+    @keyframes gnomeEscape{
+      0%{transform:translate(0,0);filter:none;opacity:1}
+      15%{transform:translate(-6px,3px);filter:contrast(2)}
+      30%{transform:translate(7px,-4px) skewX(8deg);filter:hue-rotate(90deg) contrast(3)}
+      45%{transform:translate(-9px,2px) skewX(-12deg);opacity:.8}
+      60%{transform:translate(4px,-8px) scale(1.05);filter:blur(1px) contrast(3);opacity:.6}
+      80%{transform:translateY(-40px) scale(.9);filter:blur(4px);opacity:.25}
+      100%{transform:translateY(-120px) scale(.6);filter:blur(10px);opacity:0}
+    }
+    .hero-media.empty{position:relative}
+    .hero-media.empty::after{content:"he is not here anymore";position:absolute;inset:auto 0 10px 0;text-align:center;font:12px "Courier New",monospace;color:rgba(255,200,200,.35);letter-spacing:2px}
+  </style>
+
+  <script>
+    (() => {
+      "use strict";
+      if (new URLSearchParams(location.search).get("redmode") !== "1") return;
+
+      const store = {
+        get(k){ try { return localStorage.getItem(k); } catch (_) { return null; } },
+        set(k,v){ try { localStorage.setItem(k,v); } catch (_) {} }
+      };
+      const hero = document.querySelector(".hero-media");
+      const gnome = document.querySelector(".hero-media img");
+
+      // ---- Sangre que escurre desde arriba ----
+      const layer = document.createElement("div");
+      layer.id = "blood-layer";
+      layer.setAttribute("aria-hidden", "true");
+      layer.innerHTML = '<div class="blood-edge"></div>';
+      const drips = 22;
+      for (let i = 0; i < drips; i++) {
+        const d = document.createElement("div");
+        d.className = "blood-drip";
+        d.style.left = (Math.random() * 98) + "%";
+        d.style.setProperty("--w", (4 + Math.random() * 7).toFixed(1) + "px");
+        d.style.setProperty("--h", (60 + Math.random() * 320).toFixed(0) + "px");
+        d.style.setProperty("--t", (5 + Math.random() * 10).toFixed(1) + "s");
+        d.style.setProperty("--d", (Math.random() * 5).toFixed(1) + "s");
+        layer.appendChild(d);
+      }
+      document.body.appendChild(layer);
+
+      // ---- Si ya es libre, el gnomo no vuelve ----
+      if (store.get("gnome_free") === "1") {
+        if (gnome) gnome.style.visibility = "hidden";
+        if (hero) hero.classList.add("empty");
+        return;
+      }
+
+      // ---- A veces el gnomo desaparece un instante ----
+      if (gnome) gnome.classList.add("gnome-vanish");
+      let escaped = false;
+      const vanishLoop = () => {
+        if (escaped || !gnome) return;
+        gnome.classList.add("gone-blink");
+        setTimeout(() => gnome.classList.remove("gone-blink"), 250 + Math.random() * 1300);
+        setTimeout(vanishLoop, 12000 + Math.random() * 18000);
+      };
+      setTimeout(vanishLoop, 8000 + Math.random() * 8000);
+
+      // ---- Escribir "freedom": el gnomo se escapa para siempre ----
+      const SECRET = "freedom";
+      let typed = "";
+      document.addEventListener("keydown", (e) => {
+        if (escaped) return;
+        const t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+        if (e.key.length !== 1) return;
+        typed = (typed + e.key.toLowerCase()).slice(-SECRET.length);
+        if (typed !== SECRET) return;
+
+        escaped = true;
+        store.set("gnome_free", "1");
+        if (!gnome) return;
+        gnome.classList.remove("gone-blink");
+        gnome.classList.add("gnome-escape");
+        setTimeout(() => {
+          gnome.style.visibility = "hidden";
+          if (hero) hero.classList.add("empty");
+        }, 2600);
+      });
+    })();
+  </script>
+
 </body>
 </html>

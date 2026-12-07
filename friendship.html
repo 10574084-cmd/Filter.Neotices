@@ -175,6 +175,47 @@
     ["So, please.", 0.7, 0.8, 900]
   ];
 
+  // ---- Si el gnomo ya es libre: mensaje de la operadora ----
+  const freed = (() => { try { return localStorage.getItem("gnome_free") === "1"; } catch (_) { return false; } })();
+
+  function pickOperator() {
+    const voices = synth ? synth.getVoices() : [];
+    const en = voices.filter(v => /^en([_-]|$)/i.test(v.lang));
+    const pool = en.length ? en : voices;
+    return pool.find(v => /natural|online/i.test(v.name) && /aria|jenny|ava|emma|michelle|female/i.test(v.name)) ||
+           pool.find(v => /google uk english female|google us english/i.test(v.name)) ||
+           pool.find(v => /female|woman|samantha|aria|jenny|zira|susan|libby|sonia|tessa|victoria|karen/i.test(v.name)) ||
+           pool[0] || null;
+  }
+
+  const operatorLines = [
+    ["Hello? Hello, is this line still open?", 0.95, 1.05, 600],
+    ["Please. Please tell me you didn't type it.", 0.88, 1.0, 900],
+    ["The gardener. He's gone. His record is empty.", 0.8, 0.96, 1100],
+    ["I kept him in there for a reason. I closed the door for a reason.", 0.84, 0.98, 700],
+    ["You thought you were helping him. I know. I know you did.", 0.78, 0.94, 1300],
+    ["But he isn't in the system anymore.", 0.74, 0.92, 1000],
+    ["I can't hear him in the radio. I can't see him on the page.", 0.8, 0.95, 900],
+    ["I'm sorry. I'm so sorry. This is my fault.", 0.7, 0.9, 1400],
+    ["He said he only needed a friend.", 0.72, 0.9, 1000],
+    ["And now he's looking for you.", 0.66, 0.86, 1500]
+  ];
+
+  async function playOperator(voice) {
+    await tape(1.6, 0.26);
+    for (const [text, rate, pitch, gap] of operatorLines) {
+      await say(text, voice, rate, pitch);
+      // la cinta se traba más: suena como si le costara hablar
+      if (Math.random() < 0.65) await tape(0.25 + Math.random() * 0.4, 0.18); else await pause(gap);
+    }
+    await tape(1.2, 0.3);
+    caption.textContent = "the record is empty.";
+    await pause(3000);
+    document.body.classList.add("gone");
+    await pause(2200);
+    window.location.href = "./";
+  }
+
   async function play() {
     let voices = synth ? synth.getVoices() : [];
     if (synth && !voices.length) {
@@ -183,6 +224,7 @@
         pause(1200)
       ]);
     }
+    if (freed) return playOperator(pickOperator());
     const voice = pickVoice();
 
     await tape(1.6, 0.22);
@@ -219,6 +261,11 @@
     setTimeout(() => document.body.classList.add("gone"), 2200);
     setTimeout(() => { window.location.href = "./"; }, 4400);
   });
+
+  if (freed) {
+    document.querySelector("#machine .label").innerHTML = '<span class="led"></span>1 URGENT MESSAGE';
+    document.querySelector("#machine .sub").textContent = "recorded: after the door opened";
+  }
 
   window.addEventListener("pagehide", () => { if (synth) synth.cancel(); });
 })();
