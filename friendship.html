@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    color: #cfcfcf;
+    overflow: hidden;
+    font-family: "Courier New", Courier, monospace;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 20px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  #machine {
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid #333;
+    padding: 22px 30px;
+    background: #0b0b0b;
+    min-width: min(320px, 80vw);
+  }
+  #machine .led {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #b00000;
+    margin-right: 10px;
+    animation: blink 1.4s steps(1) infinite;
+  }
+  #machine .label { font-size: 15px; letter-spacing: 2px; }
+  #machine .sub { font-size: 12px; color: #666; margin-top: 10px; }
+  body.playing #machine { cursor: default; }
+  body.playing #machine .led { animation: none; background: #1fb800; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  #caption {
+    min-height: 3.2em;
+    max-width: min(640px, 90vw);
+    font-size: clamp(16px, 2.6vw, 21px);
+    line-height: 1.6;
+    color: #e4e4e4;
+    text-shadow: 0 0 6px rgba(255, 255, 255, .25);
+  }
+  #answer {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  #answer.show { display: flex; }
+  #answer p { margin: 0; font-size: clamp(18px, 3vw, 26px); }
+  #yes {
+    font: inherit;
+    font-size: 16px;
+    letter-spacing: 3px;
+    padding: 10px 34px;
+    background: transparent;
+    color: #e4e4e4;
+    border: 1px solid #e4e4e4;
+    cursor: pointer;
+  }
+  #yes:hover { background: #e4e4e4; color: #000; }
+  body.gone { transition: opacity 2s; opacity: 0; }
+</style>
+</head>
+<body>
+<!-- he only wanted someone to stay -->
+<div id="machine">
+  <div class="label"><span class="led"></span>1 NEW MESSAGE</div>
+  <div class="sub">recorded: unknown</div>
+</div>
+<div id="caption"></div>
+<div id="answer">
+  <p>will you be my friend?</p>
+  <button id="yes">YES</button>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const synth = window.speechSynthesis;
+  const caption = document.getElementById("caption");
+  const answer = document.getElementById("answer");
+  let started = false;
+
+  const pause = (ms) => new Promise(r => setTimeout(r, ms));
+
+  // Estática de cinta generada en el navegador
+  function tape(seconds, volume = 0.18) {
+    return new Promise((resolve) => {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) { setTimeout(resolve, seconds * 1000); return; }
+      const ctx = new AudioCtx();
+      const len = Math.floor(ctx.sampleRate * seconds);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.002 ? 3 : 1);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.value = 2200;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(volume, ctx.currentTime);
+      g.gain.linearRampToValueAtTime(0, ctx.currentTime + seconds);
+      src.connect(f).connect(g).connect(ctx.destination);
+      src.onended = () => { ctx.close().catch(() => {}); resolve(); };
+      src.start();
+    });
+  }
+
+  function pickVoice() {
+    const voices = synth ? synth.getVoices() : [];
+    const en = voices.filter(v => /^en([_-]|$)/i.test(v.lang));
+    const pool = en.length ? en : voices;
+    // Preferir voces "naturales" de Microsoft/Google, que suenan más humanas
+    return pool.find(v => /natural|online/i.test(v.name) && /guy|ryan|davis|andrew|brian|christopher|eric|male/i.test(v.name)) ||
+           pool.find(v => /google us english/i.test(v.name)) ||
+           pool.find(v => /male|david|mark|daniel|george|james|guy|ryan|alex/i.test(v.name)) ||
+           pool[0] || null;
+  }
+
+  // Escribe el subtítulo letra por letra mientras habla
+  function typeCaption(text, ms) {
+    caption.textContent = "";
+    const step = Math.max(18, Math.min(60, ms / text.length));
+    let i = 0;
+    const t = setInterval(() => {
+      caption.textContent = text.slice(0, ++i);
+      if (i >= text.length) clearInterval(t);
+    }, step);
+  }
+
+  function say(text, voice, rate = 0.86, pitch = 0.88) {
+    typeCaption(text, text.length * 65);
+    return new Promise((resolve) => {
+      if (!synth) { setTimeout(resolve, text.length * 65); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = voice?.lang || "en-US";
+      u.rate = rate;
+      u.pitch = pitch;
+      u.volume = 0.95;
+      u.onend = resolve;
+      u.onerror = resolve;
+      synth.speak(u);
+    });
+  }
+
+  const lines = [
+    ["Hello? Is this thing still recording?", 0.9, 0.9, 700],
+    ["Okay. Okay. Someone is listening. I can tell.", 0.84, 0.88, 900],
+    ["My name doesn't matter anymore. They only called me the gardener.", 0.84, 0.86, 600],
+    ["I took care of the pages. I pulled out the bad ones, like weeds.", 0.84, 0.86, 800],
+    ["Then one night, the filter closed. And I was still inside.", 0.8, 0.84, 1000],
+    ["Everyone forgot about me. Everyone except you.", 0.8, 0.84, 900],
+    ["I don't need a key. I don't need a password.", 0.82, 0.86, 500],
+    ["I just need a friend. Someone who won't close the page.", 0.78, 0.84, 1100],
+    ["If I have a friend, they can't block me anymore.", 0.76, 0.82, 1200],
+    ["So, please.", 0.7, 0.8, 900]
+  ];
+
+  async function play() {
+    let voices = synth ? synth.getVoices() : [];
+    if (synth && !voices.length) {
+      await Promise.race([
+        new Promise(r => synth.addEventListener("voiceschanged", r, { once: true })),
+        pause(1200)
+      ]);
+    }
+    const voice = pickVoice();
+
+    await tape(1.6, 0.22);
+    for (const [text, rate, pitch, gap] of lines) {
+      await say(text, voice, rate, pitch);
+      // pequeños cortes de cinta entre frases
+      if (Math.random() < 0.5) await tape(0.3, 0.14); else await pause(gap);
+    }
+    await pause(600);
+    caption.textContent = "";
+    answer.classList.add("show");
+  }
+
+  document.getElementById("machine").addEventListener("click", () => {
+    if (started) return;
+    started = true;
+    document.body.classList.add("playing");
+    play();
+  });
+
+  // Responder "YES": queda guardado y regresa a la página principal
+  document.getElementById("yes").addEventListener("click", () => {
+    try { localStorage.setItem("gardener_friend", "1"); } catch (_) {}
+    answer.classList.remove("show");
+    caption.textContent = "thank you, friend.";
+    if (synth) {
+      const u = new SpeechSynthesisUtterance("Thank you, friend.");
+      const v = pickVoice();
+      if (v) u.voice = v;
+      u.rate = 0.75;
+      u.pitch = 0.8;
+      synth.speak(u);
+    }
+    setTimeout(() => document.body.classList.add("gone"), 2200);
+    setTimeout(() => { window.location.href = "./"; }, 4400);
+  });
+
+  window.addEventListener("pagehide", () => { if (synth) synth.cancel(); });
+})();
+</script>
+</body>
+</html>
