@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Mi primer video</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:#090909;color:#f7f7f7;font-family:Arial,Helvetica,sans-serif}
+    body{padding:12px;text-align:center;overflow:hidden}
+    .screen{width:100%;max-width:440px;margin:0 auto}
+    .topline{font-size:12px;color:#aaa;border-bottom:1px solid #444;padding:3px 0 9px;margin-bottom:10px;text-align:left}
+    img{display:block;width:100%;height:155px;object-fit:contain;background:#050505;margin:0 auto 10px}
+    .message{font-size:17px;line-height:1.35;font-weight:bold;color:#f00000;margin:8px 0 12px;overflow-wrap:anywhere}
+    .state{font-size:12px;color:#bbb;min-height:16px}
+    button{margin-top:8px;padding:7px 15px;border:1px solid #777;background:#eee;color:#111;font-weight:bold;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main class="screen">
+    <div class="topline">Mi primer video</div>
+    <img src="https://raw.githubusercontent.com/10574084-cmd/GNOMOMEME/main/7173bbcf-05c6-4f5f-bcab-c696b7b75962.gif" alt="Gnomo riéndose">
+    <p class="message">You wanted this.<br>Pay, pay, pay, pay, pay, pay, pay, pay, pay.</p>
+    <div class="state" id="state">The window is moving...</div>
+    <button id="close-window" type="button">CERRAR</button>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const state = document.getElementById("state");
+      const closeButton = document.getElementById("close-window");
+      let vx = 10;
+      let vy = 7;
+      let moving = true;
+
+      const stopMoving = () => {
+        if (!moving) return;
+        moving = false;
+        window.clearInterval(moveTimer);
+        state.textContent = "Audio finished. The window stopped.";
+      };
+
+      const moveTimer = window.setInterval(() => {
+        if (!moving) return;
+
+        const minX = Number(window.screen.availLeft || 0);
+        const minY = Number(window.screen.availTop || 0);
+        const maxX = minX + Math.max(0, window.screen.availWidth - window.outerWidth);
+        const maxY = minY + Math.max(0, window.screen.availHeight - window.outerHeight);
+
+        let nextX = window.screenX + vx;
+        let nextY = window.screenY + vy;
+
+        if (nextX <= minX) { nextX = minX; vx = Math.abs(vx); }
+        if (nextX >= maxX) { nextX = maxX; vx = -Math.abs(vx); }
+        if (nextY <= minY) { nextY = minY; vy = Math.abs(vy); }
+        if (nextY >= maxY) { nextY = maxY; vy = -Math.abs(vy); }
+
+        try {
+          window.moveTo(Math.round(nextX), Math.round(nextY));
+        } catch (_) {
+          stopMoving();
+          state.textContent = "This browser did not allow the popup to move.";
+        }
+      }, 45);
+
+      // Listen to the exact audio element in the opener so movement stops
+      // as soon as the original clip ends (or fails to load).
+      try {
+        const openerAudio = window.opener && window.opener.document.getElementById("video-audio");
+        if (openerAudio) {
+          openerAudio.addEventListener("ended", stopMoving);
+          openerAudio.addEventListener("error", () => {
+            stopMoving();
+            state.textContent = "The audio file could not be loaded.";
+          });
+          if (openerAudio.error) {
+            stopMoving();
+            state.textContent = "The audio file could not be loaded.";
+          }
+        }
+      } catch (_) {
+        // The popup can still be closed manually if its opener is unavailable.
+      }
+
+      window.addEventListener("message", (event) => {
+        if (event.origin === window.location.origin &&
+            event.source === window.opener &&
+            event.data === "stop-moving") {
+          stopMoving();
+        }
+      });
+
+      closeButton.addEventListener("click", () => {
+        stopMoving();
+        window.close();
+      });
+
+      window.addEventListener("beforeunload", stopMoving);
+    })();
+  </script>
+</body>
+</html>
