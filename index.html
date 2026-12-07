@@ -40,21 +40,14 @@
     .deep-scroll-gap{height:880px}
     .video-teaser{max-width:620px;margin:0 auto 36px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px}
     .video-teaser a{color:#315d83;font-weight:bold}
-    .video-popup{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));background:#f7f7f7;color:#171717;border:2px solid #333;box-shadow:0 12px 45px #0009;display:none;font:14px Arial,sans-serif}
+    .video-popup{position:fixed;z-index:9999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(330px,calc(100vw - 28px));background:#f7f7f7;color:#171717;border:2px solid #333;box-shadow:0 12px 45px #0009;display:none;font:14px Arial,sans-serif}
     .video-popup.open{display:block}
-    .video-popup-bar{padding:9px 11px;background:#242424;color:#fff;font-weight:bold;cursor:move;touch-action:none;user-select:none;display:flex;justify-content:space-between;align-items:center}
+    .video-popup-bar{padding:9px 11px;background:#242424;color:#fff;font-weight:bold;display:flex;justify-content:space-between;align-items:center}
     .video-popup-close{border:0;background:transparent;color:white;font-size:20px;cursor:pointer}
-    .video-popup-content{padding:12px;text-align:center}
-    .video-popup-content img{display:none;width:100%;height:190px;object-fit:contain;background:#080808;margin:0 auto 10px}
-    .video-popup.playing .video-popup-content img{display:block}
-    .video-play{border:1px solid #555;background:#e8e8e8;padding:8px 20px;font-weight:bold;cursor:pointer}
-    .video-popup.playing .video-play{display:none}
-    .video-message{display:none;margin:10px 0 2px;color:#a00000;font-weight:bold;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
-    .video-popup.playing .video-message{display:block}
-    .video-popup.bounce-copy{display:block;width:min(300px,calc(100vw - 24px));transform:none}
-    .video-popup.bounce-copy .video-popup-bar{cursor:default}
-    .video-popup.bounce-copy .video-popup-content img{display:block;height:145px}
-    .video-state{font-size:12px;color:#555;margin-top:8px}
+    .video-popup-content{padding:16px;text-align:center}
+    .video-play{border:1px solid #555;background:#e8e8e8;padding:9px 24px;font-weight:bold;cursor:pointer}
+    .video-play:disabled{opacity:.6;cursor:wait}
+    .video-state{font-size:12px;color:#555;margin-top:10px;min-height:18px}
     body.secret-red-mode .video-teaser{background:#a00000;border-color:#e94b4b}
     body.secret-red-mode .video-teaser a{color:#fff0f0}
 
@@ -225,17 +218,17 @@
   </main>
 
   <div class="video-popup" id="video-popup" role="dialog" aria-label="Mi primer video" aria-modal="false">
-    <div class="video-popup-bar" id="video-popup-drag">
+    <div class="video-popup-bar">
       <span>Mi primer video</span>
       <button class="video-popup-close" id="close-video-popup" aria-label="Cerrar">×</button>
     </div>
     <div class="video-popup-content">
+      <p>Are you ready?</p>
       <button class="video-play" id="start-video">JUGAR VIDEO</button>
-      <img src="https://raw.githubusercontent.com/10574084-cmd/GNOMOMEME/main/7173bbcf-05c6-4f5f-bcab-c696b7b75962.gif" alt="Gnomo riéndose">
-      <p class="video-message">You wanted this.<br>Pay, pay, pay, pay, pay, pay, pay, pay, pay.</p>
       <div class="video-state" id="video-state">Press JUGAR VIDEO.</div>
     </div>
   </div>
+  <audio id="video-audio" src="sapi4-speech.wav" preload="auto"></audio>
 
   <script>
     (() => {
@@ -247,16 +240,15 @@
       const laughingGnome =
         "https://raw.githubusercontent.com/10574084-cmd/GNOMOMEME/main/7173bbcf-05c6-4f5f-bcab-c696b7b75962.gif";
 
-      // Hidden video popup at the very bottom of the long page.
+      // Hidden video launcher. The moving window is a real child window
+      // created by window.open(), not an element moving inside this page.
       const videoLink = document.getElementById("open-video-popup");
       const videoPopup = document.getElementById("video-popup");
       const closeVideo = document.getElementById("close-video-popup");
       const startVideo = document.getElementById("start-video");
       const videoState = document.getElementById("video-state");
-      let movementFrame = 0;
-      let bouncingWindows = [];
-      let audioFallbackTimer = 0;
-      let runFinished = false;
+      const videoAudio = document.getElementById("video-audio");
+      let prankWindow = null;
 
       if (videoLink && videoPopup) {
         videoLink.addEventListener("click", (event) => {
@@ -265,124 +257,71 @@
         });
       }
 
-      const stopPrank = () => {
-        runFinished = true;
-        if (movementFrame) cancelAnimationFrame(movementFrame);
-        movementFrame = 0;
-        if (audioFallbackTimer) window.clearTimeout(audioFallbackTimer);
-        audioFallbackTimer = 0;
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-        bouncingWindows.forEach((win) => {
-          win.vx = 0;
-          win.vy = 0;
-          if (win.element) win.element.classList.remove("moving");
-        });
-        if (videoState) videoState.textContent = "Audio finished. The windows stopped.";
+      const stopMovingWindow = () => {
+        if (prankWindow && !prankWindow.closed) {
+          try {
+            prankWindow.postMessage("stop-moving", window.location.origin);
+          } catch (_) {
+            // The popup may already be closing.
+          }
+        }
       };
 
-      if (closeVideo) closeVideo.addEventListener("click", () => {
-        stopPrank();
-        bouncingWindows.forEach((win) => {
-          if (win.element !== videoPopup) win.element.remove();
-        });
-        bouncingWindows = [];
-        videoPopup.classList.remove("open", "playing");
-        videoPopup.style.left = "";
-        videoPopup.style.top = "";
-        videoPopup.style.transform = "";
-      });
-
-      const makeWindow = (index) => {
-        if (index === 0) return videoPopup;
-        const win = document.createElement("div");
-        win.className = "video-popup bounce-copy playing";
-        win.setAttribute("aria-label", "Ventana animada de broma");
-        win.innerHTML = `
-          <div class="video-popup-bar"><span>Mi primer video</span><span>— □ ×</span></div>
-          <div class="video-popup-content">
-            <img src="${laughingGnome}" alt="Gnomo riéndose">
-            <p class="video-message">You wanted this.<br>Pay, pay, pay, pay, pay, pay, pay, pay, pay.</p>
-          </div>`;
-        document.body.appendChild(win);
-        return win;
+      const resetLauncher = (message) => {
+        stopMovingWindow();
+        if (videoState) videoState.textContent = message;
+        if (startVideo) startVideo.disabled = false;
       };
 
-      if (startVideo && videoPopup) {
-        startVideo.addEventListener("click", () => {
-          if (videoPopup.classList.contains("playing")) return;
-          runFinished = false;
-          videoPopup.classList.add("playing");
-          if (videoState) videoState.textContent = "The windows are bouncing...";
-          videoPopup.style.transform = "none";
-
-          bouncingWindows = [];
-          const totalWindows = 5;
-          for (let i = 0; i < totalWindows; i++) {
-            const element = makeWindow(i);
-            element.classList.add("playing");
-            if (i === 0) element.classList.add("open");
-            const width = element.offsetWidth || 300;
-            const height = element.offsetHeight || 260;
-            const maxX = Math.max(0, window.innerWidth - width);
-            const maxY = Math.max(0, window.innerHeight - height);
-            const x = Math.random() * maxX;
-            const y = Math.random() * maxY;
-            element.style.left = x + "px";
-            element.style.top = y + "px";
-            element.style.transform = "none";
-            bouncingWindows.push({
-              element, x, y,
-              vx: (2.8 + Math.random() * 2.5) * (Math.random() < .5 ? -1 : 1),
-              vy: (2.5 + Math.random() * 2.2) * (Math.random() < .5 ? -1 : 1)
-            });
-          }
-
-          const animate = () => {
-            if (runFinished) return;
-            bouncingWindows.forEach((win) => {
-              const maxX = Math.max(0, window.innerWidth - win.element.offsetWidth);
-              const maxY = Math.max(0, window.innerHeight - win.element.offsetHeight);
-              win.x += win.vx;
-              win.y += win.vy;
-              if (win.x <= 0 || win.x >= maxX) win.vx *= -1;
-              if (win.y <= 0 || win.y >= maxY) win.vy *= -1;
-              win.x = Math.max(0, Math.min(maxX, win.x));
-              win.y = Math.max(0, Math.min(maxY, win.y));
-              win.element.style.left = win.x + "px";
-              win.element.style.top = win.y + "px";
-            });
-            movementFrame = requestAnimationFrame(animate);
-          };
-          movementFrame = requestAnimationFrame(animate);
-
-          // Use browser-generated speech so the animation can stop exactly
-          // when playback ends, without loading an external audio file.
-          if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
-            const voiceLine = new SpeechSynthesisUtterance(
-              "You are an idiot! Ha ha ha ha ha!"
-            );
-            voiceLine.lang = "en-US";
-            voiceLine.rate = 1.08;
-            voiceLine.pitch = 1.25;
-            voiceLine.onend = stopPrank;
-            voiceLine.onerror = stopPrank;
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(voiceLine);
-            // Safety fallback in case the browser never fires onend.
-            audioFallbackTimer = window.setTimeout(stopPrank, 12000);
-          } else {
-            if (videoState) videoState.textContent = "Audio is unavailable in this browser.";
-            audioFallbackTimer = window.setTimeout(stopPrank, 4500);
-          }
+      if (closeVideo) {
+        closeVideo.addEventListener("click", () => {
+          videoPopup.classList.remove("open");
         });
       }
 
-      window.addEventListener("resize", () => {
-        bouncingWindows.forEach((win) => {
-          win.x = Math.min(win.x, Math.max(0, window.innerWidth - win.element.offsetWidth));
-          win.y = Math.min(win.y, Math.max(0, window.innerHeight - win.element.offsetHeight));
+      if (videoAudio) {
+        videoAudio.addEventListener("ended", () => {
+          resetLauncher("Audio finished. The window stopped moving.");
         });
-      });
+        videoAudio.addEventListener("error", () => {
+          resetLauncher("Audio file missing. Add sapi4-speech.wav to the repository root.");
+        });
+      }
+
+      if (startVideo && videoPopup) {
+        startVideo.addEventListener("click", () => {
+          if (prankWindow && !prankWindow.closed) {
+            prankWindow.focus();
+            return;
+          }
+
+          // This call happens directly inside the user's click, so the browser
+          // treats it as a requested popup rather than an unsolicited one.
+          prankWindow = window.open(
+            "gnome-window.html",
+            "securityFilterGnomeWindow",
+            "popup=yes,width=380,height=310,left=120,top=120,resizable=yes"
+          );
+
+          if (!prankWindow) {
+            if (videoState) videoState.textContent =
+              "Chrome blocked the popup. Allow popups for this site and try again.";
+            return;
+          }
+
+          startVideo.disabled = true;
+          if (videoState) videoState.textContent = "Playing your original audio...";
+          videoAudio.currentTime = 0;
+
+          // Playback is started by the same user gesture as window.open().
+          const playRequest = videoAudio.play();
+          if (playRequest && typeof playRequest.catch === "function") {
+            playRequest.catch(() => {
+              resetLauncher("Could not play sapi4-speech.wav. Check that the audio file is in the site root.");
+            });
+          }
+        });
+      }
 
       if (redMode) {
         // On the next HELP visit, move to the separate eyes page.
