@@ -11,10 +11,11 @@
     body{padding:12px;text-align:center;overflow:hidden}
     .screen{width:100%;max-width:440px;margin:0 auto}
     .topline{font-size:12px;color:#aaa;border-bottom:1px solid #444;padding:3px 0 9px;margin-bottom:10px;text-align:left}
-    img{display:block;width:100%;height:155px;object-fit:contain;background:#050505;margin:0 auto 10px}
-    .message{font-size:17px;line-height:1.35;font-weight:bold;color:#f00000;margin:8px 0 12px;overflow-wrap:anywhere}
+    img{display:block;width:100%;height:135px;object-fit:contain;background:#050505;margin:0 auto 8px}
+    .message{font-size:16px;line-height:1.3;font-weight:bold;color:#f00000;margin:7px 0 10px;overflow-wrap:anywhere}
     .state{font-size:12px;color:#bbb;min-height:16px}
-    button{margin-top:8px;padding:7px 15px;border:1px solid #777;background:#eee;color:#111;font-weight:bold;cursor:pointer}
+    button{margin:6px 4px 0;padding:8px 18px;border:1px solid #777;background:#eee;color:#111;font-weight:bold;cursor:pointer}
+    #play-window{background:#d8f0d8;border-color:#679767;min-width:100px}
   </style>
 </head>
 <body>
@@ -22,33 +23,45 @@
     <div class="topline">Mi primer video</div>
     <img src="https://raw.githubusercontent.com/10574084-cmd/GNOMOMEME/main/7173bbcf-05c6-4f5f-bcab-c696b7b75962.gif" alt="Gnomo riéndose">
     <p class="message">You wanted this.<br>Pay, pay, pay, pay, pay, pay, pay, pay, pay.</p>
-    <div class="state" id="state">The window is moving...</div>
+    <div class="state" id="state">Press PLAY to start.</div>
+    <button id="play-window" type="button">PLAY</button>
     <button id="close-window" type="button">CERRAR</button>
+    <audio id="original-audio" src="sapi4-speech.wav" preload="auto"></audio>
   </main>
   <script>
     (() => {
       "use strict";
       const state = document.getElementById("state");
+      const playButton = document.getElementById("play-window");
       const closeButton = document.getElementById("close-window");
+      const audio = document.getElementById("original-audio");
       let vx = 10;
       let vy = 7;
-      let moving = true;
+      let moving = false;
+      let moveTimer = 0;
 
-      const stopMoving = () => {
-        if (!moving) return;
-        moving = false;
-        window.clearInterval(moveTimer);
-        state.textContent = "Audio finished. The window stopped.";
+      const tellOpener = (message) => {
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage(message, window.location.origin);
+          }
+        } catch (_) {
+          // The popup remains usable even if its opener is unavailable.
+        }
       };
 
-      const moveTimer = window.setInterval(() => {
-        if (!moving) return;
+      const stopMoving = (message) => {
+        moving = false;
+        if (moveTimer) window.clearInterval(moveTimer);
+        moveTimer = 0;
+        if (message) state.textContent = message;
+      };
 
+      const moveStep = () => {
         const minX = Number(window.screen.availLeft || 0);
         const minY = Number(window.screen.availTop || 0);
         const maxX = minX + Math.max(0, window.screen.availWidth - window.outerWidth);
         const maxY = minY + Math.max(0, window.screen.availHeight - window.outerHeight);
-
         let nextX = window.screenX + vx;
         let nextY = window.screenY + vy;
 
@@ -60,44 +73,70 @@
         try {
           window.moveTo(Math.round(nextX), Math.round(nextY));
         } catch (_) {
-          stopMoving();
-          state.textContent = "This browser did not allow the popup to move.";
+          stopMoving("This browser did not allow the popup to move.");
         }
-      }, 45);
+      };
 
-      // Listen to the exact audio element in the opener so movement stops
-      // as soon as the original clip ends (or fails to load).
-      try {
-        const openerAudio = window.opener && window.opener.document.getElementById("video-audio");
-        if (openerAudio) {
-          openerAudio.addEventListener("ended", stopMoving);
-          openerAudio.addEventListener("error", () => {
-            stopMoving();
-            state.textContent = "The audio file could not be loaded.";
-          });
-          if (openerAudio.error) {
-            stopMoving();
-            state.textContent = "The audio file could not be loaded.";
-          }
+      playButton.addEventListener("click", () => {
+        if (moving || !audio.paused) return;
+
+        if (audio.error) {
+          state.textContent = "Audio file missing. Put sapi4-speech.wav in the repository root.";
+          tellOpener("audio-error");
+          return;
         }
-      } catch (_) {
-        // The popup can still be closed manually if its opener is unavailable.
-      }
+
+        // The first moveTo and audio.play happen directly in this click handler.
+        // This gives both actions the benefit of the user's interaction.
+        moving = true;
+        state.textContent = "Playing audio and moving...";
+        moveStep();
+        if (moving) moveTimer = window.setInterval(moveStep, 55);
+
+        audio.currentTime = 0;
+        const playRequest = audio.play();
+        if (playRequest && typeof playRequest.then === "function") {
+          playRequest.then(() => {
+            playButton.disabled = true;
+            tellOpener("play-started");
+          }).catch(() => {
+            stopMoving("Audio could not start. Check sapi4-speech.wav in the repository root.");
+            tellOpener("audio-error");
+          });
+        } else {
+          playButton.disabled = true;
+          tellOpener("play-started");
+        }
+      });
+
+      audio.addEventListener("ended", () => {
+        stopMoving("Audio finished. The window stopped moving.");
+        tellOpener("audio-ended");
+      });
+
+      audio.addEventListener("error", () => {
+        stopMoving("Audio file missing. Put sapi4-speech.wav in the repository root.");
+        playButton.disabled = false;
+        tellOpener("audio-error");
+      });
 
       window.addEventListener("message", (event) => {
         if (event.origin === window.location.origin &&
             event.source === window.opener &&
             event.data === "stop-moving") {
-          stopMoving();
+          stopMoving("Stopped.");
         }
       });
 
       closeButton.addEventListener("click", () => {
-        stopMoving();
+        stopMoving("Closed.");
+        audio.pause();
         window.close();
       });
 
-      window.addEventListener("beforeunload", stopMoving);
+      window.addEventListener("beforeunload", () => {
+        stopMoving("");
+      });
     })();
   </script>
 </body>

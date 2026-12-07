@@ -228,7 +228,6 @@
       <div class="video-state" id="video-state">Press JUGAR VIDEO.</div>
     </div>
   </div>
-  <audio id="video-audio" src="sapi4-speech.wav" preload="auto"></audio>
 
   <script>
     (() => {
@@ -247,13 +246,18 @@
       const closeVideo = document.getElementById("close-video-popup");
       const startVideo = document.getElementById("start-video");
       const videoState = document.getElementById("video-state");
-      const videoAudio = document.getElementById("video-audio");
       let prankWindow = null;
 
       if (videoLink && videoPopup) {
         videoLink.addEventListener("click", (event) => {
           event.preventDefault();
           videoPopup.classList.add("open");
+        });
+      }
+
+      if (closeVideo) {
+        closeVideo.addEventListener("click", () => {
+          videoPopup.classList.remove("open");
         });
       }
 
@@ -267,40 +271,35 @@
         }
       };
 
-      const resetLauncher = (message) => {
-        stopMovingWindow();
-        if (videoState) videoState.textContent = message;
-        if (startVideo) startVideo.disabled = false;
-      };
+      // The PLAY button lives inside the child window. It reports playback
+      // status here; audio playback itself is started directly in that window.
+      window.addEventListener("message", (event) => {
+        if (event.origin !== window.location.origin || event.source !== prankWindow) return;
 
-      if (closeVideo) {
-        closeVideo.addEventListener("click", () => {
-          videoPopup.classList.remove("open");
-        });
-      }
-
-      if (videoAudio) {
-        videoAudio.addEventListener("ended", () => {
-          resetLauncher("Audio finished. The window stopped moving.");
-        });
-        videoAudio.addEventListener("error", () => {
-          resetLauncher("Audio file missing. Add sapi4-speech.wav to the repository root.");
-        });
-      }
+        if (event.data === "play-started") {
+          if (videoState) videoState.textContent = "The popup is moving and the audio is playing.";
+          if (startVideo) startVideo.disabled = true;
+        } else if (event.data === "audio-ended") {
+          if (videoState) videoState.textContent = "Audio finished. The popup stopped moving.";
+          if (startVideo) startVideo.disabled = false;
+        } else if (event.data === "audio-error") {
+          if (videoState) videoState.textContent = "Audio not found. Add sapi4-speech.wav to the repository root.";
+          if (startVideo) startVideo.disabled = false;
+        }
+      });
 
       if (startVideo && videoPopup) {
         startVideo.addEventListener("click", () => {
           if (prankWindow && !prankWindow.closed) {
             prankWindow.focus();
+            if (videoState) videoState.textContent = "The popup is already open. Press PLAY inside it.";
             return;
           }
 
-          // This call happens directly inside the user's click, so the browser
-          // treats it as a requested popup rather than an unsolicited one.
           prankWindow = window.open(
             "gnome-window.html",
             "securityFilterGnomeWindow",
-            "popup=yes,width=380,height=310,left=120,top=120,resizable=yes"
+            "popup=yes,width=380,height=340,left=120,top=120,resizable=yes"
           );
 
           if (!prankWindow) {
@@ -309,17 +308,8 @@
             return;
           }
 
+          if (videoState) videoState.textContent = "Popup opened. Press PLAY inside that window.";
           startVideo.disabled = true;
-          if (videoState) videoState.textContent = "Playing your original audio...";
-          videoAudio.currentTime = 0;
-
-          // Playback is started by the same user gesture as window.open().
-          const playRequest = videoAudio.play();
-          if (playRequest && typeof playRequest.catch === "function") {
-            playRequest.catch(() => {
-              resetLauncher("Could not play sapi4-speech.wav. Check that the audio file is in the site root.");
-            });
-          }
         });
       }
 
