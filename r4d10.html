@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  #radio {
+    max-width: min(700px, 90vw);
+    max-height: 85vh;
+    object-fit: contain;
+    filter: brightness(.35) grayscale(.3);
+    transition: filter 1.2s;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  body.on #radio {
+    filter: brightness(1) grayscale(0);
+    animation: hum .09s infinite;
+  }
+  @keyframes hum {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(.6px, -.4px); }
+    100% { transform: translate(-.4px, .5px); }
+  }
+  body.on { cursor: default; }
+</style>
+</head>
+<body>
+<!-- la frecuencia sigue abierta -->
+<img id="radio" src="radio.png" alt="">
+<audio id="voz" src="Prueba_de_voces_ARG.mp3" preload="auto"></audio>
+
+<script>
+(() => {
+  const voz = document.getElementById("voz");
+  let encendida = false;
+
+  // Estática de sintonía generada en el navegador (no necesita archivo)
+  function estatica(segundos) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const len = ctx.sampleRate * segundos;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const filtro = ctx.createBiquadFilter();
+    filtro.type = "bandpass";
+    filtro.Q.value = 0.8;
+    // barrido como si alguien moviera la perilla
+    filtro.frequency.setValueAtTime(400, ctx.currentTime);
+    filtro.frequency.linearRampToValueAtTime(3500, ctx.currentTime + segundos * 0.6);
+    filtro.frequency.linearRampToValueAtTime(1200, ctx.currentTime + segundos);
+
+    const vol = ctx.createGain();
+    vol.gain.setValueAtTime(0.35, ctx.currentTime);
+    vol.gain.linearRampToValueAtTime(0, ctx.currentTime + segundos);
+
+    src.connect(filtro).connect(vol).connect(ctx.destination);
+    src.start();
+  }
+
+  // Los navegadores no dejan reproducir audio sin un clic,
+  // así que la radio "se enciende" cuando el jugador la toca.
+  document.body.addEventListener("click", () => {
+    if (encendida) return;
+    encendida = true;
+    document.body.classList.add("on");
+    estatica(2.2);
+    setTimeout(() => voz.play(), 1800);
+  });
+
+  // Cuando termina, la radio se apaga sola
+  voz.addEventListener("ended", () => {
+    document.body.classList.remove("on");
+  });
+})();
+</script>
+</body>
+</html>
