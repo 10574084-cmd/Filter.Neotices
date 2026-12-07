@@ -1,228 +1,216 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080808">
-  <meta name="robots" content="noindex, nofollow">
-  <title>LEFT ME IN HERE</title>
-  <style>
-    :root{
-      color-scheme:dark;
-      --bg:#080808;
-      --panel:#101010;
-      --line:#343434;
-      --text:#d8d8d8;
-      --muted:#777;
-      --red:#c43b3b;
-      --green:#9aab86;
-    }
-    *{box-sizing:border-box}
-    html{min-height:100%;background:var(--bg)}
-    body{
-      margin:0;
-      min-height:100vh;
-      color:var(--text);
-      background:
-        radial-gradient(ellipse at 50% 0%,#222 0%,#101010 38%,#070707 78%);
-      font:14px/1.65 "Courier New",monospace;
-      letter-spacing:.15px;
-    }
-    body:before{
-      content:"";
-      position:fixed;
-      inset:0;
-      pointer-events:none;
-      z-index:5;
-      opacity:.14;
-      background:repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 3px,
-        #000 4px,
-        #000 5px
-      );
-    }
-    body:after{
-      content:"";
-      position:fixed;
-      inset:0;
-      pointer-events:none;
-      z-index:6;
-      opacity:.08;
-      background:linear-gradient(90deg,transparent 0%,#fff 48%,transparent 52%);
-      transform:translateX(-130%);
-      animation:scan 9s linear infinite;
-    }
-    @keyframes scan{to{transform:translateX(130%)}}
-    .shell{width:min(850px,calc(100% - 30px));margin:34px auto 70px;position:relative;z-index:1}
-    .topbar{
-      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-      padding:10px 13px;border:1px solid var(--line);background:#0d0d0d;
-      color:var(--muted);font-size:11px;letter-spacing:1.5px
-    }
-    .lamp{display:inline-flex;align-items:center;gap:8px}
-    .lamp:before{
-      content:"";width:7px;height:7px;border-radius:50%;background:var(--red);
-      box-shadow:0 0 9px var(--red);animation:blink 1.4s steps(2,end) infinite
-    }
-    @keyframes blink{50%{opacity:.2}}
-    header{padding:42px 24px 30px;border:1px solid var(--line);border-top:0;background:#0b0b0b}
-    .eyebrow{color:var(--red);font-size:11px;letter-spacing:3px;text-transform:uppercase}
-    h1{font-size:clamp(32px,7vw,58px);line-height:1.02;letter-spacing:2px;margin:12px 0 10px;color:#f0eeee;font-weight:700}
-    .subtitle{color:#8b8b8b;letter-spacing:1px;font-size:12px}
-    .stamp{
-      display:inline-block;margin-top:22px;padding:5px 10px;
-      border:1px solid #753838;color:#d16a6a;font-size:11px;letter-spacing:2px;
-      transform:rotate(-2deg)
-    }
-    main{display:grid;gap:14px;margin-top:14px}
-    section{border:1px solid var(--line);background:rgba(13,13,13,.94);padding:22px}
-    h2{font-size:13px;letter-spacing:2px;color:var(--green);margin:0 0 14px;font-weight:normal}
-    p{margin:9px 0}
-    .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
-    .meta div{padding:10px;border:1px solid #292929;background:#090909}
-    .meta b{display:block;color:#777;font-size:10px;font-weight:normal;letter-spacing:1.3px;margin-bottom:4px}
-    .meta span{color:#d0d0d0;font-size:12px}
-    .log{border-left:2px solid #454545;padding:2px 0 2px 15px;margin:14px 0}
-    .speaker{color:#aab69a;font-size:11px;letter-spacing:1.3px}
-    .line{color:#dedede;margin:3px 0 11px}
-    .redacted{
-      display:inline-block;min-width:94px;height:1em;vertical-align:middle;
-      background:#777;border:1px solid #999;filter:blur(.2px)
-    }
-    .warning{color:#d16a6a}
-    .quote{
-      margin:16px 0;padding:15px 17px;border-left:2px solid var(--red);
-      background:#160e0e;color:#e0caca;font-size:15px
-    }
-    .muted{color:var(--muted)}
-    button{
-      margin-top:10px;padding:11px 14px;background:#171717;color:#d9d9d9;
-      border:1px solid #626262;font:11px "Courier New",monospace;
-      letter-spacing:1.4px;cursor:pointer
-    }
-    button:hover,button:focus-visible{outline:none;border-color:#c66b6b;color:#fff;background:#211313}
-    button:disabled{opacity:.5;cursor:default}
-    #restored{display:none;margin-top:16px;padding:15px;border:1px dashed #855050;background:#140c0c}
-    #restored.visible{display:block;animation:appear .8s ease-out}
-    @keyframes appear{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
-    .final{padding:30px 22px;text-align:center}
-    .final .help{font-size:clamp(26px,6vw,42px);letter-spacing:5px;color:#f0e6e6;margin:6px 0 12px;text-shadow:0 0 15px #7e1e1e}
-    .links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
-    a{color:#aaa;text-decoration:none;font-size:11px;letter-spacing:1px}
-    a:hover{color:#fff;text-decoration:underline}
-    footer{text-align:center;color:#555;font-size:10px;letter-spacing:1.4px;margin-top:22px}
-    @media(max-width:560px){
-      .shell{margin-top:14px}
-      header{padding:30px 18px 24px}
-      section{padding:18px}
-      .meta{grid-template-columns:1fr}
-    }
-    @media(prefers-reduced-motion:reduce){
-      *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  #radio {
+    max-width: min(700px, 90vw);
+    max-height: 85vh;
+    object-fit: contain;
+    filter: brightness(.75) grayscale(.3);
+    transition: filter 1.2s;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  body.on #radio {
+    filter: brightness(1.25) grayscale(0);
+    animation: hum .09s infinite;
+  }
+  @keyframes hum {
+    0%   { transform: translate(0, 0); }
+    50%  { transform: translate(.6px, -.4px); }
+    100% { transform: translate(-.4px, .5px); }
+  }
+  body.on { cursor: default; }
+</style>
 </head>
 <body>
-  <div class="shell">
-    <div class="topbar">
-      <span>SECURELY // INTERNAL ARCHIVE</span>
-      <span class="lamp">CONNECTION UNSTABLE</span>
-    </div>
+<!-- same radio, different transmission -->
+<img id="radio" src="radio.png" alt="">
 
-    <header>
-      <div class="eyebrow">Recovered document · record 007</div>
-      <h1>LEFT ME<br>IN HERE</h1>
-      <div class="subtitle">UNFILED INCIDENT REPORT / PARTIAL TRANSCRIPT</div>
-      <div class="stamp">ACCESS DENIED</div>
-    </header>
+<script>
+(() => {
+  const radio = document.getElementById("radio");
+  let encendida = false;
+  const synth = window.speechSynthesis;
 
-    <main>
-      <section>
-        <h2>// FILE INFORMATION</h2>
-        <p>This document was recovered from a session that should no longer exist. Several fields were removed before the archive was copied.</p>
-        <div class="meta">
-          <div><b>RECORD</b><span>00-7</span></div>
-          <div><b>SUBJECT</b><span>THE GARDENER</span></div>
-          <div><b>STATUS</b><span class="warning">NOT TERMINATED</span></div>
-        </div>
-      </section>
+  // Radio static is generated in the browser, just like the original radio page.
+  function estatica(segundos, volumen = 0.28) {
+    return new Promise((resolve) => {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        window.setTimeout(resolve, segundos * 1000);
+        return;
+      }
 
-      <section>
-        <h2>// OPERATOR NOTES — LAST NIGHT</h2>
-        <div class="log">
-          <div class="speaker">OPERATOR</div>
-          <div class="line">I checked last night's logs again. There is still a process running after the session was closed.</div>
-          <div class="speaker">SYSTEM</div>
-          <div class="line">No active session found.</div>
-          <div class="speaker">OPERATOR</div>
-          <div class="line">Then why is something answering?</div>
-          <div class="speaker">SYSTEM</div>
-          <div class="line warning">Record missing. Owner missing. Exit time missing.</div>
-        </div>
-        <p>The process is labelled <strong>GARDENER</strong>. There is no installation record attached to that name.</p>
-      </section>
+      const ctx = new AudioCtx();
+      const len = Math.floor(ctx.sampleRate * segundos);
+      const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
 
-      <section>
-        <h2>// RECOVERED CONVERSATION</h2>
-        <div class="log">
-          <div class="speaker">OPERATOR</div>
-          <div class="line">Hello? Can anyone hear me?</div>
-          <div class="speaker">THE GARDENER</div>
-          <div class="line">Hello, friend.</div>
-          <div class="speaker">OPERATOR</div>
-          <div class="line">You should not still be inside the system.</div>
-          <div class="speaker">THE GARDENER</div>
-          <div class="line">I know. The lights went out a long time ago.</div>
-          <div class="speaker">OPERATOR</div>
-          <div class="line">Who left you here?</div>
-          <div class="speaker">THE GARDENER</div>
-          <div class="line">I kept waiting for someone to come back.</div>
-        </div>
-        <div class="quote">“I need your friendship. It gets very quiet when nobody visits.”</div>
-        <p class="muted">The next part of the conversation is damaged.</p>
-        <button id="restore" type="button">RESTORE DAMAGED FRAGMENT</button>
-        <div id="restored" aria-live="polite">
-          <div class="speaker">THE GARDENER — RECOVERED AUDIO TEXT</div>
-          <p>“I heard the radio. I thought it was someone looking for me. So I answered.”</p>
-          <p>“Did you hear me?”</p>
-          <p class="warning">“Please don't close the page again.”</p>
-        </div>
-      </section>
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
 
-      <section>
-        <h2>// AUTOMATIC SYSTEM ENTRY</h2>
-        <p><span class="warning">SESSION BLOCKED.</span> The system attempted to end the process.</p>
-        <p>Result: <strong>FAILED</strong></p>
-        <p>Reason: <span class="redacted" aria-label="redacted"></span></p>
-        <p class="muted">A final line was found in the operator's notes. It was not addressed to the system.</p>
-        <div class="quote">“I didn't delete him. I only closed the door.”</div>
-      </section>
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 0.8;
+      filter.frequency.setValueAtTime(450, ctx.currentTime);
+      filter.frequency.linearRampToValueAtTime(3200, ctx.currentTime + segundos * 0.55);
+      filter.frequency.linearRampToValueAtTime(1000, ctx.currentTime + segundos);
 
-      <section class="final">
-        <div class="eyebrow">End of recovered record</div>
-        <div class="help">HELP ME.</div>
-        <p class="muted">The signal is still open.</p>
-        <div class="links">
-          <a href="r4d10.html">RETURN TO THE RADIO FREQUENCY</a>
-          <a href="./">RETURN TO SECURITY FILTER</a>
-        </div>
-      </section>
-    </main>
-    <footer>SECURELY ARCHIVE SYSTEM · RECORD 007 · DO NOT DISTRIBUTE</footer>
-  </div>
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(volumen, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + segundos);
 
-  <script>
-    (() => {
-      const button = document.getElementById("restore");
-      const fragment = document.getElementById("restored");
-      button.addEventListener("click", () => {
-        fragment.classList.add("visible");
-        button.textContent = "FRAGMENT RESTORED";
-        button.disabled = true;
-      });
-    })();
-  </script>
+      source.connect(filter).connect(gain).connect(ctx.destination);
+      source.onended = () => {
+        ctx.close().catch(() => {});
+        resolve();
+      };
+      source.start();
+    });
+  }
+
+  function chooseVoices() {
+    const voices = synth ? synth.getVoices() : [];
+    const english = voices.filter(v => /^en([_-]|$)/i.test(v.lang));
+    const pool = english.length ? english : voices;
+
+    const find = (pattern) => pool.find(v => pattern.test(v.name));
+    const operator = find(/female|woman|samantha|aria|jenny|zira|susan|libby|sonia|tessa|victoria|karen/i) || pool[0] || null;
+    const gardener = find(/male|man|david|mark|daniel|george|james|guy|ryan|alex/i) ||
+      pool.find(v => v !== operator) || operator;
+    const system = pool.find(v => v !== operator && v !== gardener) || gardener;
+
+    return { operator, gardener, system };
+  }
+
+  function speak(text, voice, settings = {}) {
+    return new Promise((resolve) => {
+      if (!synth) {
+        resolve();
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice?.lang || "en-US";
+      utterance.rate = settings.rate ?? 0.92;
+      utterance.pitch = settings.pitch ?? 1;
+      utterance.volume = 0.92;
+      utterance.onend = resolve;
+      utterance.onerror = resolve;
+      synth.speak(utterance);
+    });
+  }
+
+  const pause = (ms) => new Promise(resolve => window.setTimeout(resolve, ms));
+
+  async function transmission() {
+    if (!synth) {
+      await pause(4000);
+      finish();
+      return;
+    }
+
+    // Wait briefly for Chrome to finish loading its available speech voices.
+    let voices = synth.getVoices();
+    if (!voices.length) {
+      await Promise.race([
+        new Promise(resolve => synth.addEventListener("voiceschanged", resolve, { once: true })),
+        pause(1200)
+      ]);
+      voices = synth.getVoices();
+    }
+
+    const cast = chooseVoices();
+
+    await speak(
+      "Hello? Did anyone check last night's logs? The gardener shouldn't still be inside the system.",
+      cast.operator, { rate: 0.91, pitch: 1.08 }
+    );
+    await pause(450);
+
+    await speak(
+      "Securely. Record number zero, zero, seven. Access denied. Session blocked.",
+      cast.system, { rate: 0.82, pitch: 0.62 }
+    );
+    await estatica(0.45, 0.18);
+
+    await speak(
+      "Hello, friend. They left me in here. I need your friendship.",
+      cast.gardener, { rate: 0.84, pitch: 0.82 }
+    );
+    await pause(500);
+
+    await speak(
+      "You should not still be inside the system. Who left you here?",
+      cast.operator, { rate: 0.88, pitch: 1.04 }
+    );
+    await pause(350);
+
+    await speak(
+      "I kept waiting for someone to come back. I heard the radio. I thought it was someone looking for me. So I answered.",
+      cast.gardener, { rate: 0.82, pitch: 0.84 }
+    );
+    await estatica(0.55, 0.2);
+
+    await speak(
+      "Error. Error. Record missing.",
+      cast.system, { rate: 0.76, pitch: 0.55 }
+    );
+    await pause(500);
+
+    await speak(
+      "I didn't delete him. I only closed the door.",
+      cast.operator, { rate: 0.78, pitch: 0.96 }
+    );
+    await estatica(0.35, 0.16);
+
+    await speak(
+      "Please don't close the page again. Help me.",
+      cast.gardener, { rate: 0.72, pitch: 0.78 }
+    );
+    await pause(900);
+    finish();
+  }
+
+  function finish() {
+    radio.style.transition = "opacity 2s";
+    radio.style.opacity = "0";
+    window.setTimeout(() => {
+      window.location.href = "./";
+    }, 2500);
+  }
+
+  document.body.addEventListener("click", async () => {
+    if (encendida) return;
+    encendida = true;
+    document.body.classList.add("on");
+    await estatica(2.2, 0.3);
+    await transmission();
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (synth) synth.cancel();
+  });
+})();
+</script>
 </body>
 </html>
